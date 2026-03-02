@@ -1,0 +1,140 @@
+﻿<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <title>3D Модельдеу: Топтық Жарыс</title>
+    <style>
+        body { background: #0f172a; color: white; font-family: 'Arial', sans-serif; text-align: center; margin: 0; padding: 20px; }
+        .box { max-width: 800px; margin: auto; background: #1e293b; padding: 30px; border-radius: 25px; border: 5px solid #fbbf24; }
+        
+        /* Арқан визуализациясы */
+        .rope-container { height: 100px; position: relative; margin: 40px 0; background: rgba(255,255,255,0.05); border-radius: 15px; display: flex; align-items: center; justify-content: center; }
+        .rope { width: 95%; height: 12px; background: #854d0e; position: absolute; border-radius: 10px; }
+        .marker { width: 45px; height: 45px; background: #ef4444; border: 4px solid #fff; border-radius: 50%; position: absolute; left: 50%; transform: translateX(-50%); transition: 0.6s ease-out; z-index: 5; }
+        
+        .teams { display: flex; justify-content: space-between; font-size: 26px; font-weight: bold; margin-bottom: 10px; }
+        .team-a { color: #38bdf8; } .team-b { color: #fb923c; }
+        
+        .turn-box { font-size: 24px; color: #fbbf24; margin: 20px 0; padding: 15px; border: 3px dashed #fbbf24; border-radius: 15px; background: rgba(251, 191, 36, 0.1); }
+        
+        /* Сөздер батырмалары */
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 30px; }
+        .btn-word { padding: 18px; background: #334155; border: 2px solid #64748b; color: white; border-radius: 15px; cursor: pointer; font-size: 18px; font-weight: bold; transition: 0.3s; }
+        .btn-word:hover { background: #475569; transform: translateY(-3px); }
+        .btn-word.correct { background: #22c55e !important; border-color: #4ade80; pointer-events: none; }
+        .btn-word.wrong { background: #991b1b !important; border-color: #ef4444; opacity: 0.7; }
+        
+        #timer { font-size: 30px; color: #38bdf8; margin-bottom: 20px; font-weight: bold; }
+        .start-btn { padding: 20px 60px; font-size: 24px; background: #16a34a; color: white; border: none; border-radius: 50px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .start-btn:hover { background: #15803d; box-shadow: 0 0 20px rgba(22, 163, 74, 0.5); }
+    </style>
+</head>
+<body>
+
+<div class="box">
+    <h1>3D МОДЕЛЬДЕУ: АРҚАН ТАРТЫС</h1>
+    <div id="timer">УАҚЫТ: 00:00</div>
+
+    <div id="start-screen">
+        <p>Ереже: Сөздерді дұрыс тауып, арқанды өз тобыңа тарт!</p>
+        <button class="start-btn" onclick="startGame()">ОЙЫНДЫ БАСТАУ</button>
+    </div>
+
+    <div id="game-screen" style="display:none;">
+        <div class="teams">
+            <div class="team-a">А КОМАНДАСЫ</div>
+            <div class="team-b">Б КОМАНДАСЫ</div>
+        </div>
+
+        <div class="rope-container">
+            <div class="rope"></div>
+            <div class="marker" id="marker"></div>
+        </div>
+
+        <div class="turn-box" id="turn-display">КЕЗЕК: А КОМАНДАСЫ</div>
+
+        <div class="grid" id="grid"></div>
+    </div>
+</div>
+
+<audio id="bg-music" loop>
+    <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+    const targetWords = ["МОДЕЛЬ", "ШЕҢБЕР", "ҚҰРАЛ", "СЫҒУ", "СЫЗЫҚ", "ӨШІРГІШ", "ТАҢДАУ"];
+    const decoyWords = ["АЛМА", "КІТАП", "ТЕРЕЗЕ", "ҚАЛАМ", "МЕКТЕП", "ДОП", "СУ", "ОРЫНДЫҚ"];
+    let words = [...targetWords, ...decoyWords].sort(() => Math.random() - 0.5);
+
+    let startTime, timerInterval;
+    let turn = "A"; 
+    let pos = 50; 
+    let found = 0;
+
+    function startGame() {
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('game-screen').style.display = 'block';
+        document.getElementById('bg-music').play();
+        
+        startTime = Date.now();
+        timerInterval = setInterval(updateTimer, 1000);
+        renderGrid();
+    }
+
+    function renderGrid() {
+        const grid = document.getElementById('grid');
+        words.forEach(w => {
+            const b = document.createElement('button');
+            b.className = 'btn-word';
+            b.innerText = w;
+            b.onclick = () => handleChoice(w, b);
+            grid.appendChild(b);
+        });
+    }
+
+    function handleChoice(w, b) {
+        if (targetWords.includes(w)) {
+            b.classList.add('correct');
+            found++;
+            // Дұрыс тапса арқанды өз жағына 10% тартады
+            pos += (turn === "A") ? -10 : 10;
+        } else {
+            b.classList.add('wrong');
+            // Қате тапса арқан қарсыласқа 5% кетеді
+            pos += (turn === "A") ? 5 : -5;
+        }
+        
+        document.getElementById('marker').style.left = pos + "%";
+
+        if (found === targetWords.length) {
+            finish();
+        } else {
+            nextTurn();
+        }
+    }
+
+    function nextTurn() {
+        turn = (turn === "A") ? "B" : "A";
+        const display = document.getElementById('turn-display');
+        display.innerText = `КЕЗЕК: ${turn === "A" ? "А КОМАНДАСЫ" : "Б КОМАНДАСЫ"}`;
+        display.style.color = (turn === "A") ? "#38bdf8" : "#fb923c";
+    }
+
+    function updateTimer() {
+        let diff = Math.floor((Date.now() - startTime) / 1000);
+        let m = Math.floor(diff / 60).toString().padStart(2, '0');
+        let s = (diff % 60).toString().padStart(2, '0');
+        document.getElementById('timer').innerText = `УАҚЫТ: ${m}:${s}`;
+    }
+
+    function finish() {
+        clearInterval(timerInterval);
+        document.getElementById('bg-music').pause();
+        let win = pos < 50 ? "А КОМАНДАСЫ" : (pos > 50 ? "Б КОМАНДАСЫ" : "ТЕҢ ОЙЫН");
+        alert(`ОЙЫН АЯҚТАЛДЫ!\nЖЕҢІМПАЗ: ${win}\nУАҚЫТ: ${document.getElementById('timer').innerText}`);
+        location.reload();
+    }
+</script>
+
+</body>
+</html>
